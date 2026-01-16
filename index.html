@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Metazyme Education Hub - Smart Invoice</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1e40af;
+            --accent: #f8fafc;
+            --text-dark: #0f172a;
+            --border: #e2e8f0;
+            --font-main: 'Hind Siliguri', sans-serif;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            font-family: var(--font-main);
+            background-color: #f1f5f9;
+            color: var(--text-dark);
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+        }
+
+        /* Input Panel */
+        .panel {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        }
+
+        h2 { border-bottom: 2px solid var(--primary); display: inline-block; margin-bottom: 20px; padding-bottom: 5px; }
+        h3 { margin: 15px 0 10px; font-weight: 600; }
+
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 6px; font-weight: 600; }
+        
+        input, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-family: var(--font-main);
+            font-size: 1rem;
+        }
+        input:focus { outline: 2px solid var(--primary); border-color: transparent; }
+
+        /* Subject Grid */
+        .subject-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 10px;
+        }
+
+        .checkbox-card {
+            background: var(--accent);
+            padding: 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.95rem;
+        }
+        .checkbox-card:hover { border-color: var(--primary); }
+        .checkbox-card input { width: auto; transform: scale(1.2); cursor: pointer; }
+
+        /* Full Set Toggle */
+        .full-set-toggle {
+            background: #e0e7ff;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border: 1px solid var(--primary);
+            font-weight: 700;
+        }
+
+        /* Payment Section */
+        .payment-options { display: flex; gap: 15px; margin-top: 5px; }
+        .radio-label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+        .radio-label input { width: auto; margin: 0; }
+
+        /* Invoice Preview */
+        #invoice-preview {
+            border: 1px solid #ddd;
+            padding: 40px;
+            background: white;
+            position: relative;
+        }
+
+        .invoice-header { text-align: center; margin-bottom: 25px; border-bottom: 2px solid #333; padding-bottom: 15px; }
+        .brand-name { font-size: 2.2rem; font-weight: 700; color: var(--primary); text-transform: uppercase; }
+        .brand-subtitle { font-size: 1rem; color: #555; font-style: italic; margin-top: -5px; }
+
+        .invoice-meta { display: flex; justify-content: space-between; margin-bottom: 20px; font-size: 0.9rem; }
+        
+        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        th, td { padding: 10px; border-bottom: 1px solid #eee; text-align: left; }
+        th { background: var(--primary); color: white; }
+        .amount { text-align: right; }
+
+        .summary-table { width: 280px; margin-left: auto; }
+        .summary-table td { border-bottom: 1px solid #eee; padding: 5px 0; }
+        .total-row { font-weight: 700; font-size: 1.1rem; color: var(--primary-dark); border-top: 2px solid #333; }
+
+        .footer-msg {
+            margin-top: 30px;
+            text-align: center;
+            padding: 10px;
+            background: #ecfdf5;
+            color: #047857;
+            border: 1px dashed #10b981;
+            border-radius: 6px;
+            font-weight: 600;
+        }
+
+        .btn-print {
+            width: 100%;
+            padding: 14px;
+            background: var(--primary-dark);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1.1rem;
+            margin-top: 20px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .btn-print:hover { background: #000; }
+
+        .hidden { display: none; }
+        .text-red { color: #dc2626; }
+        .bg-yellow { background-color: #fef9c3; padding: 10px; border-radius: 6px; margin-top: 10px; }
+
+        @media print {
+            body { background: white; }
+            .container { display: block; max-width: 100%; padding: 0; }
+            .input-section, .btn-print { display: none; }
+            .panel { box-shadow: none; padding: 0; }
+            #invoice-preview { border: none; padding: 0; }
+            th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+
+        @media (max-width: 768px) {
+            .container { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="panel input-section">
+        <h2>অর্ডার ও বিলিং</h2>
+        
+        <div class="form-group">
+            <label>ক্রেতার নাম</label>
+            <input type="text" id="cName" placeholder="নাম" oninput="updateInvoiceUI()">
+        </div>
+        <div class="form-group">
+            <label>মোবাইল নম্বর</label>
+            <input type="text" id="cPhone" placeholder="01X XXXXXXXX" oninput="updateInvoiceUI()">
+        </div>
+        <div class="form-group">
+            <label>ঠিকানা</label>
+            <textarea id="cAddress" rows="2" placeholder="পূর্ণ ঠিকানা" oninput="updateInvoiceUI()"></textarea>
+        </div>
+
+        <hr style="margin: 20px 0; border: 0; border-top: 1px solid #eee;">
+
+        <h3>বিষয় নির্বাচন</h3>
+        <div class="full-set-toggle">
+            <input type="checkbox" id="fullSetCheck" onchange="toggleFullSet()">
+            <label for="fullSetCheck">ফুল সেট (৩৩০০ টাকা)</label>
+        </div>
+
+        <div class="subject-grid" id="subjectList"></div>
+
+        <div class="form-group bg-yellow" style="background: #fff7ed; border: 1px solid #ffedd5;">
+            <label>কুপন / ডিসকাউন্ট</label>
+            <div id="fullSetCouponDiv" class="hidden">
+                <input type="text" id="fsCoupon" placeholder="কোড: BDT200 বা BDT300" oninput="calculateTotal()">
+            </div>
+            <div id="indCouponDiv">
+                <input type="number" id="indDiscount" placeholder="টাকার পরিমাণ (যেমন: 50)" oninput="calculateTotal()">
+            </div>
+            <small id="couponMsg" style="display:block; margin-top:5px; height: 18px;"></small>
+        </div>
+
+        <div class="form-group">
+            <label>ডেলিভারি চার্জ</label>
+            <input type="number" id="dCharge" placeholder="চার্জ (টাকা)" oninput="calculateTotal()">
+        </div>
+
+        <div class="form-group bg-yellow">
+            <label>পেমেন্ট মেথড</label>
+            <div class="payment-options">
+                <label class="radio-label">
+                    <input type="radio" name="payment" value="Cash on Delivery" checked onchange="togglePaymentInput()">
+                    ক্যাশ অন ডেলিভারি
+                </label>
+                <label class="radio-label">
+                    <input type="radio" name="payment" value="Pre Booking" onchange="togglePaymentInput()">
+                    প্রি-বুকিং
+                </label>
+            </div>
+            
+            <div id="preBookingInputDiv" class="hidden" style="margin-top: 10px;">
+                <label style="font-size: 0.9rem;">প্রি-বুকিং জমার পরিমাণ:</label>
+                <input type="number" id="preBookingAmount" placeholder="কত টাকা দিয়েছেন?" oninput="calculateTotal()">
+            </div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <h3 class="input-section">ইনভয়েস প্রিভিউ</h3>
+        
+        <div id="invoice-preview">
+            <div class="invoice-header">
+                <div class="brand-name">Metazyme Education Hub</div>
+                <div class="brand-subtitle">পরিমাণে নয়, গুণগত মানেই বিশ্বাসী</div>
+            </div>
+
+            <div class="invoice-meta">
+                <div>
+                    <strong>বিল টু:</strong><br>
+                    <span id="invName">নাম</span><br>
+                    <span id="invPhone">ফোন</span><br>
+                    <span id="invAddress">ঠিকানা</span>
+                </div>
+                <div style="text-align: right;">
+                    <strong>ইনভয়েস নং:</strong> <span id="invId">#INV-001</span><br>
+                    <strong>তারিখ:</strong> <span id="invDate"></span><br>
+                    <strong>পেমেন্ট:</strong> <span id="invPaymentMethod">Cash on Delivery</span>
+                </div>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>বিবরণ</th>
+                        <th class="amount">পরিমাণ</th>
+                        <th class="amount">মূল্য</th>
+                    </tr>
+                </thead>
+                <tbody id="invoiceItems">
+                    </tbody>
+            </table>
+
+            <div class="summary-section">
+                <table class="summary-table">
+                    <tr>
+                        <td>মোট বিল</td>
+                        <td class="amount" id="invSubtotal">০ ৳</td>
+                    </tr>
+                    <tr>
+                        <td>ডিসকাউন্ট (-)</td>
+                        <td class="amount text-red" id="invDiscount">০ ৳</td>
+                    </tr>
+                    <tr>
+                        <td>ডেলিভারি চার্জ (+)</td>
+                        <td class="amount" id="invDelivery">০ ৳</td>
+                    </tr>
+                    <tr style="font-weight: 600; background: #f8fafc;">
+                        <td>সর্বমোট</td>
+                        <td class="amount" id="invGrandTotal">০ ৳</td>
+                    </tr>
+                    <tr id="invAdvanceRow" class="hidden text-red">
+                        <td>জমা / অগ্রিম (-)</td>
+                        <td class="amount" id="invAdvance">০ ৳</td>
+                    </tr>
+                    <tr class="total-row">
+                        <td id="finalLabel">নিট এমাউন্ট</td>
+                        <td class="amount" id="invFinalPayable">০ ৳</td>
+                    </tr>
+                </table>
+            </div>
+
+            <div class="footer-msg">
+                "আপনার অর্ডার সফলভাবে সম্পন্ন হয়েছে। শীঘ্রই বই হাতে পাবেন"
+            </div>
+        </div>
+
+        <button class="btn-print" onclick="window.print()">🖨️ পিডিএফ ডাউনলোড / প্রিন্ট করুন</button>
+    </div>
+</div>
+
+<script>
+    // --- Data & Constants ---
+    const subjects = [
+        "বাংলা ১ম + ২য় পত্র",
+        "ইংরেজি ১ম + ২য় পত্র",
+        "আইসিটি",
+        "পদার্থবিজ্ঞান ১ম + ২য় পত্র",
+        "রসায়ন ১ম + ২য় পত্র",
+        "জীববিজ্ঞান ১ম + ২য় পত্র",
+        "উচ্চতর গণিত ১ম + ২য় পত্র"
+    ];
+
+    const SINGLE_PAPER_PRICE = 300; // Per paper base discount price
+    // Note: Double papers (1st+2nd) will be 275 * 2 = 550
+    const FULL_SET_PRICE = 3300;
+
+    // --- Init ---
+    window.onload = function() {
+        renderSubjects();
+        updateDate();
+        generateID();
+        calculateTotal();
+    };
+
+    function renderSubjects() {
+        const list = document.getElementById('subjectList');
+        subjects.forEach((sub, i) => {
+            // Check if it's a double paper subject
+            const isDouble = sub.includes("১ম + ২য়");
+            const price = isDouble ? (SINGLE_PAPER_PRICE * 2) : SINGLE_PAPER_PRICE;
+            
+            const div = document.createElement('div');
+            div.className = 'checkbox-card';
+            div.innerHTML = `
+                <input type="checkbox" id="sub-${i}" value="${sub}" data-price="${price}" onchange="calculateTotal()">
+                <label for="sub-${i}">${sub} <span style="font-size:0.8rem; color:#666">(${convertBangla(price)}৳)</span></label>
+            `;
+            list.appendChild(div);
+        });
+    }
+
+    function toggleFullSet() {
+        const isFull = document.getElementById('fullSetCheck').checked;
+        const cbs = document.querySelectorAll('#subjectList input');
+        
+        cbs.forEach(cb => {
+            cb.disabled = isFull;
+            cb.checked = isFull;
+        });
+
+        // Coupon Toggle
+        document.getElementById('fullSetCouponDiv').classList.toggle('hidden', !isFull);
+        document.getElementById('indCouponDiv').classList.toggle('hidden', isFull);
+        
+        // Reset Inputs
+        document.getElementById('fsCoupon').value = '';
+        document.getElementById('indDiscount').value = '';
+        
+        calculateTotal();
+    }
+
+    function togglePaymentInput() {
+        const radios = document.getElementsByName('payment');
+        let method = "Cash on Delivery";
+        for(let r of radios) if(r.checked) method = r.value;
+
+        const inputDiv = document.getElementById('preBookingInputDiv');
+        const advanceRow = document.getElementById('invAdvanceRow');
+        const finalLabel = document.getElementById('finalLabel');
+
+        if(method === "Pre Booking") {
+            inputDiv.classList.remove('hidden');
+            advanceRow.classList.remove('hidden');
+            finalLabel.innerText = "বাকি / Due";
+        } else {
+            inputDiv.classList.add('hidden');
+            document.getElementById('preBookingAmount').value = ''; // Reset amount
+            advanceRow.classList.add('hidden');
+            finalLabel.innerText = "নিট এমাউন্ট";
+        }
+        updateInvoiceUI();
+        calculateTotal();
+    }
+
+    function calculateTotal() {
+        const isFull = document.getElementById('fullSetCheck').checked;
+        let subtotal = 0;
+        let discount = 0;
+        let html = '';
+
+        // 1. Calculate Items & Subtotal
+        if(isFull) {
+            subtotal = FULL_SET_PRICE;
+            html += `<tr>
+                <td>ফুল সেট প্যাকেজ (সব বিষয়)</td>
+                <td class="amount">১ সেট</td>
+                <td class="amount">${convertBangla(subtotal)} ৳</td>
+            </tr>`;
+
+            // Full Set Coupon
+            const code = document.getElementById('fsCoupon').value.trim().toUpperCase();
+            const msg = document.getElementById('couponMsg');
+            
+            if(code === 'BDT200') { discount = 200; msg.innerText = "কুপন কোড: ২০০ টাকা ছাড়!"; msg.style.color="green"; }
+            else if(code === 'BDT300') { discount = 300; msg.innerText = "কুপন কোড: ৩০০ টাকা ছাড়!"; msg.style.color="green"; }
+            else if(code) { msg.innerText = "অবৈধ কুপন কোড"; msg.style.color="red"; }
+            else { msg.innerText = ""; }
+
+        } else {
+            // Individual Items
+            const checked = document.querySelectorAll('#subjectList input:checked');
+            checked.forEach(cb => {
+                const price = parseInt(cb.getAttribute('data-price'));
+                subtotal += price;
+                html += `<tr>
+                    <td>${cb.value}</td>
+                    <td class="amount">১ টি</td>
+                    <td class="amount">${convertBangla(price)} ৳</td>
+                </tr>`;
+            });
+            // Manual Discount
+            discount = parseFloat(document.getElementById('indDiscount').value) || 0;
+            document.getElementById('couponMsg').innerText = "";
+        }
+
+        // 2. Delivery Charge
+        const delCharge = parseFloat(document.getElementById('dCharge').value) || 0;
+
+        // 3. Pre-booking / Advance
+        const preAmount = parseFloat(document.getElementById('preBookingAmount').value) || 0;
+
+        // Calculations
+        let grandTotal = subtotal - discount + delCharge; // Total Bill
+        let finalPayable = grandTotal - preAmount; // Due
+
+        if(finalPayable < 0) finalPayable = 0;
+
+        // Render Invoice Data
+        document.getElementById('invoiceItems').innerHTML = html || '<tr><td colspan="3" style="text-align:center">কোনো বিষয় নির্বাচন করা হয়নি</td></tr>';
+        
+        document.getElementById('invSubtotal').innerText = convertBangla(subtotal) + " ৳";
+        document.getElementById('invDiscount').innerText = convertBangla(discount) + " ৳";
+        document.getElementById('invDelivery').innerText = convertBangla(delCharge) + " ৳";
+        document.getElementById('invGrandTotal').innerText = convertBangla(grandTotal) + " ৳";
+        document.getElementById('invAdvance').innerText = convertBangla(preAmount) + " ৳";
+        document.getElementById('invFinalPayable').innerText = convertBangla(finalPayable) + " ৳";
+    }
+
+    function updateInvoiceUI() {
+        document.getElementById('invName').innerText = document.getElementById('cName').value || "নাম";
+        document.getElementById('invPhone').innerText = document.getElementById('cPhone').value || "ফোন";
+        document.getElementById('invAddress').innerText = document.getElementById('cAddress').value || "ঠিকানা";
+        
+        const radios = document.getElementsByName('payment');
+        for(let r of radios) {
+            if(r.checked) document.getElementById('invPaymentMethod').innerText = r.value;
+        }
+    }
+
+    // Utils
+    function updateDate() {
+        const d = new Date();
+        document.getElementById('invDate').innerText = d.toLocaleDateString('bn-BD', {day:'numeric', month:'long', year:'numeric'});
+    }
+    function generateID() {
+        document.getElementById('invId').innerText = "#INV-" + Math.floor(Math.random()*9000+1000);
+    }
+    function convertBangla(n) {
+        const bn = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
+        return n.toString().replace(/\d/g, d => bn[d]);
+    }
+</script>
+
+</body>
+</html>
